@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
+import { sendNewPostEmail, type EmailOutcome } from "@/lib/email/send";
 import { isUuid } from "@/lib/ids";
 import { revalidateSite } from "@/lib/revalidate";
 import { AUDIO_BUCKET, AUDIO_PATH_RE, COVERS_BUCKET, COVER_PATH_RE } from "@/lib/storage";
@@ -19,8 +20,16 @@ export type SongInput = {
 };
 
 export type SongActionResult =
-  | { ok: true; slug: string; published: boolean }
+  | { ok: true; slug: string; published: boolean; email?: EmailOutcome }
   | { ok: false; error: string };
+
+/** "Avisar a Milly por e-mail": só sai se a música estiver publicada. */
+type SongOptions = { notify?: boolean };
+
+async function notifySong(song: SongInput, slug: string, options?: SongOptions) {
+  if (!song.published || !options?.notify) return undefined;
+  return sendNewPostEmail({ kind: "song", title: song.title, path: `/musicas#${slug}` });
+}
 
 type StoredFile = { bucket: string; path: string };
 
@@ -45,7 +54,7 @@ function validate(input: SongInput): SongInput | string {
   };
 }
 
-export async function createSong(input: SongInput): Promise<SongActionResult> {
+export async function createSong(input: SongInput, options?: SongOptions): Promise<SongActionResult> {
   const { supabase } = await requireUser();
   const song = validate(input);
   if (typeof song === "string") return { ok: false, error: song };
@@ -54,11 +63,12 @@ export async function createSong(input: SongInput): Promise<SongActionResult> {
   if (!result.ok) return result;
 
   revalidateSite();
-  return { ok: true, slug: result.slug, published: song.published };
+  const email = await notifySong(song, result.slug, options);
+  return { ok: true, slug: result.slug, published: song.published, email };
 }
 
 /** Atualiza a música. Se o MP3 ou a capa foram trocados, apaga os arquivos antigos. */
-export async function updateSong(id: string, input: SongInput): Promise<SongActionResult> {
+export async function updateSong(id: string, input: SongInput, options?: SongOptions): Promise<SongActionResult> {
   const { supabase } = await requireUser();
   if (!isUuid(id)) return { ok: false, error: "Música inválida." };
 
@@ -88,7 +98,9 @@ export async function updateSong(id: string, input: SongInput): Promise<SongActi
   await removeFiles(supabase, stale);
 
   revalidateSite();
-  return { ok: true, slug: (data as { slug: string }).slug, published: song.published };
+  const slug = (data as { slug: string }).slug;
+  const email = await notifySong(song, slug, options);
+  return { ok: true, slug, published: song.published, email };
 }
 
 /** Exclui a música e apaga o MP3 e a capa do Storage. */

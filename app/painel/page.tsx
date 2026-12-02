@@ -4,8 +4,22 @@ import { requireUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function PanelPage() {
+/** O que aconteceu com o "Avisar a Milly por e-mail" do último post salvo. */
+const EMAIL_NOTICE: Record<string, { tone: "ok" | "warn"; text: string }> = {
+  enviado: { tone: "ok", text: "Publicado, e o e-mail para a Milly foi enviado." },
+  "nao-configurado": {
+    tone: "warn",
+    text: "Publicado, mas o e-mail não saiu: o envio ainda não foi configurado (GMAIL_USER, GMAIL_APP_PASSWORD e NOTIFY_EMAIL_TO na Vercel).",
+  },
+  falhou: {
+    tone: "warn",
+    text: "Publicado, mas o Gmail recusou o envio do e-mail. Confira a senha de app em GMAIL_APP_PASSWORD na Vercel.",
+  },
+};
+
+export default async function PanelPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
   const { supabase } = await requireUser();
+  const notice = EMAIL_NOTICE[(await searchParams).email ?? ""];
 
   // Com a sessão do autor, a RLS também devolve os rascunhos.
   const [poems, songs] = await Promise.all([
@@ -17,6 +31,11 @@ export default async function PanelPage() {
 
   return (
     <div className="space-y-12">
+      {notice ? (
+        <p role="status" className={notice.tone === "ok" ? "panel-notice" : "panel-notice panel-notice--warn"}>
+          {notice.text}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow">Área do autor</p>

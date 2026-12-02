@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
-import { normalizePoem } from "@/lib/poem";
+import { sendNewPostEmail } from "@/lib/email/send";
+import { excerptPoem, normalizePoem } from "@/lib/poem";
 import { revalidateSite } from "@/lib/revalidate";
 import { insertWithUniqueSlug } from "@/lib/unique-slug";
 
@@ -47,6 +48,19 @@ export async function savePoem(_prev: PoemFormState, formData: FormData): Promis
   }
 
   revalidateSite();
+
+  // "Avisar a Milly por e-mail" marcado (e publicado): envia e volta ao painel
+  // com o resultado do envio.
+  if (published && formData.get("notify") === "on") {
+    const email = await sendNewPostEmail({
+      kind: "poem",
+      title,
+      excerpt: excerptPoem(body, 8).text,
+      path: `/poemas/${slug}`,
+    });
+    redirect(`/painel?email=${email}`);
+  }
+
   // Rascunho não aparece no site público: volta para o painel.
   redirect(published ? `/poemas/${slug}` : "/painel");
 }

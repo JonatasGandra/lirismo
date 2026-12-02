@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState, useDeferredValue, useMemo, useState, type FormEvent } from "react";
+import { NotifyCheckbox } from "@/components/admin/NotifyCheckbox";
 import { Ornament } from "@/components/lily/Ornament";
 import { PoemBody } from "@/components/poems/PoemBody";
 import { savePoem, type PoemFormState } from "@/lib/actions/poems";
@@ -17,6 +18,7 @@ export function PoemForm({ poem }: { poem?: EditablePoem }) {
   const [state, dispatch, pending] = useActionState<PoemFormState, FormData>(savePoem, undefined);
   const [title, setTitle] = useState(poem?.title ?? "");
   const [body, setBody] = useState(poem?.body ?? "");
+  const [published, setPublished] = useState(poem?.published ?? true);
   const deferredBody = useDeferredValue(body);
   // A prévia mostra o texto já normalizado: é exatamente o que será salvo.
   const preview = useMemo(() => normalizePoem(deferredBody), [deferredBody]);
@@ -79,9 +81,17 @@ export function PoemForm({ poem }: { poem?: EditablePoem }) {
         </div>
 
         <label className="flex items-center gap-3">
-          <input type="checkbox" name="published" defaultChecked={poem?.published ?? true} className="checkbox" />
+          <input
+            type="checkbox"
+            name="published"
+            checked={published}
+            onChange={(event) => setPublished(event.target.checked)}
+            className="checkbox"
+          />
           <span>Publicado</span>
         </label>
+
+        <NotifyCheckbox enabled={published} kind="poem" />
 
         {state?.error ? (
           <p role="alert" className="form-error">
