@@ -9,11 +9,11 @@ const EMAIL_NOTICE: Record<string, { tone: "ok" | "warn"; text: string }> = {
   enviado: { tone: "ok", text: "Publicado, e o e-mail para a Milly foi enviado." },
   "nao-configurado": {
     tone: "warn",
-    text: "Publicado, mas o e-mail não saiu: o envio ainda não foi configurado (GMAIL_USER, GMAIL_APP_PASSWORD e NOTIFY_EMAIL_TO na Vercel).",
+    text: "Publicado, mas o e-mail não saiu: o envio ainda não foi configurado (variáveis EMAILJS_* e NOTIFY_EMAIL_TO na Vercel).",
   },
   falhou: {
     tone: "warn",
-    text: "Publicado, mas o Gmail recusou o envio do e-mail. Confira a senha de app em GMAIL_APP_PASSWORD na Vercel.",
+    text: "Publicado, mas o serviço de e-mail recusou o envio. O motivo aparece nos logs da Vercel (procure por “[email]”).",
   },
 };
 
