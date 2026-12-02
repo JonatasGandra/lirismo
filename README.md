@@ -164,6 +164,21 @@ e-mail e a senha do autor. O painel fica em **`/painel`**.
 **Editar / excluir**: no painel, cada item tem *Ver*, *Editar* e *Excluir*
 (com confirmação). Excluir uma música apaga também o MP3 e a capa do Storage.
 
+**Avisar a Milly por e-mail**: nos formulários de poema e de música há a caixa *Avisar a
+Milly por e-mail*, desmarcada por padrão. Se ela estiver marcada e o post estiver
+publicado, ao salvar sai um e-mail do seu Gmail para ela. O e-mail tem a cara do site: o
+lírio no topo, o título, os primeiros versos (no caso do poema) e um botão que leva ao
+post. Depois de salvar, o painel diz se o e-mail foi enviado. Editar e marcar a caixa de
+novo envia de novo. Configuração (uma vez, na Vercel → Settings → Environment Variables,
+em Production):
+
+1. No Google, com a verificação em duas etapas ligada: **Conta Google → Segurança →
+   Senhas de app** → crie uma chamada "Lirismo" e copie as 16 letras.
+2. Cadastre na Vercel: `GMAIL_USER` (o Gmail que envia), `GMAIL_APP_PASSWORD` (as 16
+   letras) e `NOTIFY_EMAIL_TO` (o e-mail dela). Eles ficam só na Vercel, nunca no
+   repositório, que é público.
+3. Faça um redeploy (ou um push na `main`) para valer.
+
 ## 5. Personalizar o visual
 
 | Quero mudar… | Arquivo |
