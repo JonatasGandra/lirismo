@@ -17,9 +17,44 @@ const EMAIL_NOTICE: Record<string, { tone: "ok" | "warn"; text: string }> = {
   },
 };
 
-export default async function PanelPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+/** O que aconteceu com o "Notificar no app" do último post salvo. */
+function pushNotice(outcome: string | undefined): { tone: "ok" | "warn"; text: string } | undefined {
+  if (!outcome) return undefined;
+  const devices = Number(outcome);
+  if (Number.isInteger(devices) && devices > 0) {
+    return {
+      tone: "ok",
+      text: `Notificação enviada para ${devices === 1 ? "1 aparelho" : `${devices} aparelhos`} com o app.`,
+    };
+  }
+  if (outcome === "sem-aparelhos") {
+    return {
+      tone: "warn",
+      text: "Publicado, mas ninguém ativou os avisos no app ainda: a notificação não tinha para onde ir.",
+    };
+  }
+  if (outcome === "nao-configurado") {
+    return {
+      tone: "warn",
+      text: "Publicado, mas as notificações do app ainda não foram configuradas (variáveis VAPID_* na Vercel).",
+    };
+  }
+  return {
+    tone: "warn",
+    text: "Publicado, mas o serviço de notificações recusou o envio. O motivo aparece nos logs da Vercel (procure por “[push]”).",
+  };
+}
+
+export default async function PanelPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string; push?: string }>;
+}) {
   const { supabase } = await requireUser();
-  const notice = EMAIL_NOTICE[(await searchParams).email ?? ""];
+  const params = await searchParams;
+  const notices = [EMAIL_NOTICE[params.email ?? ""], pushNotice(params.push)].filter(
+    (notice): notice is { tone: "ok" | "warn"; text: string } => Boolean(notice),
+  );
 
   // Com a sessão do autor, a RLS também devolve os rascunhos.
   const [poems, songs] = await Promise.all([
@@ -31,10 +66,14 @@ export default async function PanelPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-12">
-      {notice ? (
-        <p role="status" className={notice.tone === "ok" ? "panel-notice" : "panel-notice panel-notice--warn"}>
-          {notice.text}
-        </p>
+      {notices.length > 0 ? (
+        <div role="status" className="space-y-3">
+          {notices.map((notice) => (
+            <p key={notice.text} className={notice.tone === "ok" ? "panel-notice" : "panel-notice panel-notice--warn"}>
+              {notice.text}
+            </p>
+          ))}
+        </div>
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>

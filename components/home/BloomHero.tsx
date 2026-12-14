@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { isAppMode } from "@/components/app/app-mode";
 import { PetalSvg } from "@/components/lily/PetalSvg";
-import { Handwriting } from "./Handwriting";
+import { Handwriting, inkWriter } from "./Handwriting";
+import { FIRST_FRAME, FRAME_COUNT, frameSrc, loadingOrder, type FrameSize } from "@/lib/lily";
 import { site } from "@/lib/site";
 
-// Time-lapse do lírio em 72 quadros (public/lirio). "l" para telas largas,
-// "s" (mais leve) para o celular. Como foram gerados: ver o README.
-const FRAME_COUNT = 72;
+// Time-lapse do lírio em 72 quadros (lib/lily.ts).
 const LAST = FRAME_COUNT - 1;
 // A linha do tempo da capa, em fração da rolagem dela (0 → 1). A capa tem
 // 537svh de altura (globals.css), isto é, 437svh de rolagem; entre parênteses,
@@ -43,27 +43,9 @@ const LEAF_GUST = Array.from({ length: 16 }, (_, i) => {
   };
 });
 
-type FrameSize = "l" | "s";
-
-const frameSrc = (size: FrameSize, index: number) => `/lirio/${size}/${String(index).padStart(2, "0")}.webp`;
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /** Começa e termina devagar, como uma flor de verdade. */
 const ease = (t: number) => t * t * (3 - 2 * t);
-
-/** Primeiro quadros espaçados (a rolagem nunca fica sem imagem), depois os do meio. */
-function loadingOrder(): number[] {
-  const order = [0, LAST];
-  const seen = new Set(order);
-  for (const step of [12, 6, 3, 1]) {
-    for (let index = 0; index < FRAME_COUNT; index += step) {
-      if (!seen.has(index)) {
-        seen.add(index);
-        order.push(index);
-      }
-    }
-  }
-  return order;
-}
 
 /**
  * Capa: o lírio desabrocha conforme ela rola a página e, no fim, a noite
@@ -81,6 +63,9 @@ export function BloomHero() {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!section || !stage || !canvas || !context) return;
+    // No app instalado a capa de rolagem não aparece (a abertura é a AppLaunch):
+    // nada de baixar os quadros nem ouvir a rolagem.
+    if (isAppMode()) return;
 
     // Com "reduzir movimento", o lírio já aparece aberto (sem a animação).
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -145,27 +130,8 @@ export function BloomHero() {
       for (let lane = 0; lane < 4; lane++) void worker();
     };
 
-    // Cada letra da frase manuscrita, com o seu trecho no tempo do traçado.
-    const letters = [...stage.querySelectorAll<SVGPathElement>(".ink path")].map((path) => ({
-      path,
-      delay: Number(path.dataset.delay),
-      duration: Number(path.dataset.duration),
-      total: Number(path.ownerSVGElement?.dataset.total) || 1,
-    }));
-    let written = -1;
-
     /** Posiciona a pena: 0 = nada escrito, 1 = frase completa. */
-    const writeTo = (amount: number) => {
-      if (Math.abs(amount - written) < 0.0005) return;
-      written = amount;
-      for (const letter of letters) {
-        const time = amount * letter.total;
-        const stroke = clamp((time - letter.delay) / letter.duration);
-        const ink = clamp((time - letter.delay - letter.duration * 0.5) / INK_FILL);
-        letter.path.style.strokeDashoffset = (1 - stroke).toFixed(4);
-        letter.path.style.fillOpacity = ink.toFixed(3);
-      }
-    };
+    const writeTo = inkWriter(stage, INK_FILL);
 
     // A rajada de pétalas da saída. Na primeira leitura só registra onde a
     // página está (voltar para a página já rolada não deve soprar à toa).
@@ -264,17 +230,7 @@ export function BloomHero() {
 
         <div className="bloom-lily" role="img" aria-label="Um lírio desabrochando">
           {/* eslint-disable-next-line @next/next/no-img-element -- 1º quadro, visível antes do canvas */}
-          <img
-            className="bloom-poster"
-            src={frameSrc("l", 0)}
-            srcSet={`${frameSrc("s", 0)} 688w, ${frameSrc("l", 0)} 1122w`}
-            // no celular, a versão leve (a mesma que o canvas usa depois)
-            sizes="(max-width: 767px) 340px, 102vh"
-            width={1122}
-            height={880}
-            alt=""
-            fetchPriority="high"
-          />
+          <img className="bloom-poster" {...FIRST_FRAME} alt="" fetchPriority="high" />
           <canvas ref={canvasRef} className="bloom-canvas" aria-hidden="true" />
         </div>
 

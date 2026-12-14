@@ -3,6 +3,7 @@
 import { requireUser } from "@/lib/auth";
 import { sendNewPostEmail, type EmailOutcome } from "@/lib/email/send";
 import { isUuid } from "@/lib/ids";
+import { sendNewPostPush, type PushOutcome } from "@/lib/push/send";
 import { revalidateSite } from "@/lib/revalidate";
 import { AUDIO_BUCKET, AUDIO_PATH_RE, COVERS_BUCKET, COVER_PATH_RE } from "@/lib/storage";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -20,15 +21,19 @@ export type SongInput = {
 };
 
 export type SongActionResult =
-  | { ok: true; slug: string; published: boolean; email?: EmailOutcome }
+  | { ok: true; slug: string; published: boolean; email?: EmailOutcome; push?: PushOutcome }
   | { ok: false; error: string };
 
-/** "Avisar a Milly por e-mail": só sai se a música estiver publicada. */
-type SongOptions = { notify?: boolean };
+/** "Avisar a Milly por e-mail" (notify) e "Notificar no app" (push): só saem se a música estiver publicada. */
+type SongOptions = { notify?: boolean; push?: boolean };
 
-async function notifySong(song: SongInput, slug: string, options?: SongOptions) {
-  if (!song.published || !options?.notify) return undefined;
-  return sendNewPostEmail({ kind: "song", title: song.title, path: `/musicas#${slug}` });
+async function notifySong(supabase: ServerSupabase, song: SongInput, slug: string, options?: SongOptions) {
+  if (!song.published) return {};
+  const [email, push] = await Promise.all([
+    options?.notify ? sendNewPostEmail({ kind: "song", title: song.title, path: `/musicas#${slug}` }) : undefined,
+    options?.push ? sendNewPostPush(supabase, { kind: "song", title: song.title, slug }) : undefined,
+  ]);
+  return { email, push };
 }
 
 type StoredFile = { bucket: string; path: string };
@@ -63,8 +68,8 @@ export async function createSong(input: SongInput, options?: SongOptions): Promi
   if (!result.ok) return result;
 
   revalidateSite();
-  const email = await notifySong(song, result.slug, options);
-  return { ok: true, slug: result.slug, published: song.published, email };
+  const sent = await notifySong(supabase, song, result.slug, options);
+  return { ok: true, slug: result.slug, published: song.published, ...sent };
 }
 
 /** Atualiza a música. Se o MP3 ou a capa foram trocados, apaga os arquivos antigos. */
@@ -99,8 +104,8 @@ export async function updateSong(id: string, input: SongInput, options?: SongOpt
 
   revalidateSite();
   const slug = (data as { slug: string }).slug;
-  const email = await notifySong(song, slug, options);
-  return { ok: true, slug, published: song.published, email };
+  const sent = await notifySong(supabase, song, slug, options);
+  return { ok: true, slug, published: song.published, ...sent };
 }
 
 /** Exclui a música e apaga o MP3 e a capa do Storage. */

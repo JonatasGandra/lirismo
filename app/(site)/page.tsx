@@ -1,3 +1,5 @@
+import { AppHeader } from "@/components/app/AppHeader";
+import { AppLaunch } from "@/components/app/AppLaunch";
 import { BloomHero } from "@/components/home/BloomHero";
 import { CatalogLink } from "@/components/home/CatalogLink";
 import { FeaturedPoems } from "@/components/home/FeaturedPoem";
@@ -26,7 +28,11 @@ export default async function HomePage() {
 
   return (
     <>
+      {/* No site, a capa que desabrocha com a rolagem. No app instalado ela dá
+          lugar à abertura animada e a um cabeçalho de app (globals.css, "App"). */}
       <BloomHero />
+      <AppLaunch />
+      <AppHeader />
 
       {poems.length > 0 ? (
         <>

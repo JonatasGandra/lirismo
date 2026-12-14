@@ -60,6 +60,9 @@ vercel.json               cron de keep-alive (a cada 3 dias)
    *South America (São Paulo)* deixa o site mais rápido no Brasil).
 2. **SQL Editor → New query**: cole todo o conteúdo de
    [supabase/migrations/0001_init.sql](supabase/migrations/0001_init.sql) e clique em **Run**.
+   Depois, numa query nova, faça o mesmo com
+   [supabase/migrations/0002_push.sql](supabase/migrations/0002_push.sql) (as inscrições das
+   notificações do app).
 3. **Authentication → Users → Add user → Create new user**: e-mail e senha do autor.
    Marque **Auto Confirm User** (senão o login recusa o e-mail não confirmado).
 4. **Authentication → Sign In / Providers**: desative **Allow new users to sign up**.
@@ -86,6 +89,8 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API (Project URL) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API Keys (chave pública *anon* ou *publishable*) |
 | `CRON_SECRET` | Uma string aleatória longa criada por você (ex.: `openssl rand -hex 32`) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Par de chaves das notificações do app: `npx web-push generate-vapid-keys` (a privada nunca vai para o git) |
+| `VAPID_SUBJECT` | Contato do remetente para os serviços de push: `https://lirismo.vercel.app` (ou `mailto:…`) |
 
 Sem as variáveis do Supabase o site abre com as seções vazias e a tela de login avisa
 que falta configurar — útil para mexer só no visual.
@@ -164,6 +169,13 @@ e-mail e a senha do autor. O painel fica em **`/painel`**.
 **Editar / excluir**: no painel, cada item tem *Ver*, *Editar* e *Excluir*
 (com confirmação). Excluir uma música apaga também o MP3 e a capa do Storage.
 
+**Notificar no app**: nos formulários de poema e de música há a caixa *Notificar no app*,
+**já marcada num post novo** (na edição vem desmarcada: marque para avisar de novo). Ao
+salvar um post publicado, chega uma notificação com o lírio no celular de quem instalou o
+app e ativou os avisos ("Um poema novo para você — “Título” — primeiro verso"); tocar nela
+abre o poema (ou a música). Depois de salvar, o painel diz para quantos aparelhos foi.
+Configuração em "O app" (seção 7).
+
 **Avisar a Milly por e-mail**: nos formulários de poema e de música há a caixa *Avisar a
 Milly por e-mail*, desmarcada por padrão. Se ela estiver marcada e o post estiver
 publicado, ao salvar sai um e-mail do seu Gmail para ela. O e-mail tem a cara do site: o
@@ -186,7 +198,7 @@ em Production):
 | Nome do site, dedicatória, frases da capa e do rodapé | [lib/site.ts](lib/site.ts) |
 | Cores, tamanhos, raios, sombras, velocidade das animações | [app/theme.css](app/theme.css) (e as cores em [lib/theme-tokens.ts](lib/theme-tokens.ts), usadas nas imagens de compartilhamento) |
 | Fontes | [app/fonts.ts](app/fonts.ts) + `--font-*` em [app/theme.css](app/theme.css) |
-| Ícone da aba e da tela do celular (o "L") | `renderMonogram` em [lib/og.tsx](lib/og.tsx) |
+| Ícone do app, da aba e da tela do celular (o lírio) | `public/icons/` e `app/icon.png`/`app/apple-icon.png` (ver "O app") |
 | Capa: ritmo do desabrochar e do amanhecer | [components/home/BloomHero.tsx](components/home/BloomHero.tsx) (`BLOOM_END`, `DAWN_START`); as cores da noite em [app/theme.css](app/theme.css) (`--color-night*`, `--gradient-night`) |
 | Rajada de pétalas entre páginas | [components/lily/PetalGust.tsx](components/lily/PetalGust.tsx) |
 
@@ -225,6 +237,57 @@ npm run handwriting -- "Nova frase aqui"
 
 O script ([scripts/handwriting.mjs](scripts/handwriting.mjs)) baixa a fonte do repositório
 oficial do Google Fonts e gera as duas versões: uma linha (telas largas) e duas (celular).
+
+## 7. O app (instalar no celular) e as notificações
+
+O Lirismo também é um **app** (PWA): instalado pela tela inicial, abre em tela cheia, com o
+**lírio** como ícone, e recebe **notificações** de poema e música novos.
+
+**Como instalar**
+
+- **iPhone (Safari):** Compartilhar → *Adicionar à Tela de Início*. No iPhone, as
+  notificações só funcionam no app da tela inicial (iOS 16.4 ou mais novo).
+- **Android (Chrome):** menu ⋮ → *Instalar app*. O próprio site também oferece: o botão
+  **Instalar o app** no rodapé e, no celular, um convite discreto no pé da tela depois da capa
+  (fechar o convite o guarda por 3 semanas).
+
+**O que muda no app** (o site continua igual no navegador):
+
+- **Abertura:** em vez da capa de rolagem, o lírio desabrocha sozinho no escuro e o nome
+  aparece. Na primeira abertura, a noite vira dia e "Com carinho à Milly" é escrito à mão
+  (~6 s). Nas outras, só o lírio (~2 s). Um toque pula.
+- **Tela inicial:** "Bom dia / Boa tarde / Boa noite, Milly", o nome em serifada fina e o
+  **sino** dos avisos. Logo abaixo, os carrosséis de sempre.
+- **Barra de abas** (Início · Poemas · Músicas): uma pílula de vidro no pé da tela, no lugar
+  do rodapé. Tocar na aba em que já se está volta ao topo. Nas abas, o botão de voltar some;
+  no poema ele continua.
+- **Toque de app:** sem seleção da interface, sem o menu de "abrir link" ao segurar e sem o
+  destaque do toque. Os versos continuam selecionáveis. A rajada de pétalas entre páginas
+  sai, e a troca fica mais ágil.
+- **Sem internet:** os poemas ficam guardados no aparelho (o app baixa em segundo plano) e
+  abrem offline. O que não estiver guardado mostra uma página "Sem conexão".
+- **Notificações:** depois da abertura, uma folha convida a ativar os avisos ("Agora não" a
+  guarda por uma semana). O sino liga e desliga a qualquer momento e, se os avisos estiverem
+  bloqueados no sistema, explica onde liberar. Cada aviso põe um número no ícone do app, que
+  some ao abrir.
+
+**Configurar as notificações (uma vez)**
+
+1. Rode [supabase/migrations/0002_push.sql](supabase/migrations/0002_push.sql) no SQL Editor
+   do Supabase.
+2. Gere as chaves: `npx web-push generate-vapid-keys`.
+3. Na Vercel (Production e Preview): `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (a pública),
+   `VAPID_PRIVATE_KEY` (a privada) e `VAPID_SUBJECT` (`https://lirismo.vercel.app`). Faça um
+   redeploy. **Não troque as chaves depois:** quem já ativou os avisos teria de ativar de novo
+   (o app até refaz a inscrição sozinho na próxima abertura, mas os avisos enviados antes disso
+   se perdem).
+
+**Arquivos:** `app/manifest.ts` (nome, cores, ícones), `public/sw.js` (service worker: avisos,
+cache e offline), `components/app/` (abertura, abas, sino, convites), `lib/push/` (inscrição
+e envio) e `app/api/push/route.ts` (salva e remove inscrições). Os ícones (`public/icons/`,
+`app/icon.png` e `app/apple-icon.png`) são o lírio da direita do último quadro do time-lapse
+(`public/lirio/l/71.webp`), recortado sobre a noite, com as pétalas das outras flores apagadas.
+O `badge-96.png` é a silhueta branca dele (o ícone pequeno da barra do Android).
 
 ---
 
@@ -353,6 +416,33 @@ A especificação pede para registrar aqui as escolhas feitas nos pontos em aber
     lados ficam inertes até virem para o centro. O primeiro desenho sai do servidor, então
     a capa aparece certa antes do JavaScript carregar. Código em
     `components/site/Coverflow.tsx`. "Abrir catálogo" continua logo abaixo dos poemas.
+31. **App (PWA) sem biblioteca de PWA:** manifesto pelo `app/manifest.ts` do Next e service
+    worker escrito à mão (`public/sw.js`, ~250 linhas). Páginas sempre tentam a rede primeiro
+    (com internet, o conteúdo é o mais novo), arquivos do build e quadros do lírio vêm do cache,
+    e o áudio passa direto (pedidos com *range* não combinam com cache). O service worker só é
+    registrado em produção: em desenvolvimento, ele se remove sozinho, para não servir cache velho.
+32. **"Modo app" decidido antes da primeira pintura:** um script mínimo no `<head>` marca o
+    `<html>` com `data-app` quando aberto pela tela inicial, e o CSS troca as peças. Como as
+    páginas continuam estáticas (o servidor não sabe se é app ou site), as duas versões vêm no
+    HTML e o CSS mostra uma. Assim o app não pisca a versão do site antes de virar app.
+33. **Barra de abas só no app:** o site continua sem barra de navegação (pedido do autor).
+    No app instalado não há barra do navegador nem "voltar" do sistema no iPhone, então a
+    navegação precisa morar no próprio app: a barra de abas no pé da tela é o padrão dos apps.
+34. **Barra de status clara no iPhone** (`statusBarStyle: "default"`): o app é claro, como o
+    papel do site. A alternativa (`black-translucent`) põe o relógio em branco por cima do
+    conteúdo, e ele sumiria no papel lilás. No Android, a cor acompanha a abertura escura e
+    volta ao papel.
+35. **Inscrições das notificações no Supabase, sem chave de serviço:** visitantes não leem nem
+    escrevem a tabela `push_subscriptions`. Eles só chamam duas funções (`push_subscribe`,
+    `push_unsubscribe`). O envio roda com a sessão do autor, que pela RLS pode ler e apagar as
+    inscrições (as expiradas são apagadas sozinhas quando o serviço responde 404/410). Só
+    endereços de serviços de push conhecidos (Google, Apple, Mozilla, Microsoft) são aceitos,
+    no banco e no código.
+36. **"Notificar no app" já marcado em post novo:** o pedido foi "ter notificação quando eu
+    enviar uma nova música ou poesia". Na edição vem desmarcado, para corrigir uma vírgula não
+    acordar ninguém. Avisos com a mesma etiqueta se substituem (reenviar não empilha).
+37. **`web-push` 3.6.7** (fixado): a 4.0 saiu há poucas semanas e mudou o formato do pacote. A
+    3.6.7 é a versão estável há anos, com tipos.
 
 ## Critérios de aceite — como verificar
 

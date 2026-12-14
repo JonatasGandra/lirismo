@@ -19,6 +19,9 @@ export const site = {
   poemsIntro: "Versos guardados como flores entre as páginas, do mais recente ao primeiro.",
   songsIntro: "Canções para ouvir devagar. Pode seguir lendo os poemas: a música continua tocando.",
   footerSignature: "amo você, Milly",
+  // App instalado (PWA): a saudação do topo ("Boa noite, Milly") e a linha abaixo do nome.
+  beloved: "Milly",
+  appTagline: "poemas e canções para a Milly",
   // Quem fez o site (aparece no rodapé, abaixo da assinatura)
   author: "Jônatas Gandra",
   locale: "pt-BR",

@@ -17,7 +17,7 @@ export default async function SongsPage() {
 
   return (
     <div className="relative px-4 pt-20 sm:pt-24">
-      <BackButton href="/" label="Voltar ao início" />
+      <BackButton href="/" label="Voltar ao início" root />
 
       <SectionHeading as="h1" kicker="Catálogo" title="Músicas">
         <p className="section-lede">{site.songsIntro}</p>

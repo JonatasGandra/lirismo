@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallButton } from "@/components/app/InstallButton";
 import { site } from "@/lib/site";
 
 // Sem barra de navegação no topo: o rodapé leva às páginas.
@@ -24,6 +25,7 @@ export function Footer() {
             Músicas
           </Link>
         </nav>
+        <InstallButton />
         <p className="eyebrow">Poemas &amp; canções · {year}</p>
       </div>
     </footer>

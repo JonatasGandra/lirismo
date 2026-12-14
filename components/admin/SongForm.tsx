@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { NotifyCheckbox } from "@/components/admin/NotifyCheckbox";
+import { PushCheckbox } from "@/components/admin/PushCheckbox";
 import { CoverArt } from "@/components/songs/CoverArt";
 import { createSong, updateSong, type SongInput } from "@/lib/actions/songs";
 import {
@@ -47,6 +48,8 @@ export function SongForm({ song }: { song?: EditableSong }) {
   const [title, setTitle] = useState(song?.title ?? "");
   const [published, setPublished] = useState(song?.published ?? true);
   const [notify, setNotify] = useState(false);
+  // "Notificar no app": já marcada numa música nova.
+  const [push, setPush] = useState(!song);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -190,12 +193,17 @@ export function SongForm({ song }: { song?: EditableSong }) {
         duration_s: duration,
         published,
       };
-      if (published && notify) setStep({ label: "Salvando e avisando a Milly…", progress: 1 });
-      const options = { notify: published && notify };
+      if (published && (notify || push)) setStep({ label: "Salvando e avisando a Milly…", progress: 1 });
+      const options = { notify: published && notify, push: published && push };
       const result = song ? await updateSong(song.id, input, options) : await createSong(input, options);
       if (!result.ok) throw new Error(result.error);
       if (result.published) destination = `/musicas#${result.slug}`;
-      if (result.email) destination = `/painel?email=${result.email}`;
+      if (result.email || result.push) {
+        const params = new URLSearchParams();
+        if (result.push) params.set("push", result.push);
+        if (result.email) params.set("email", result.email);
+        destination = `/painel?${params}`;
+      }
     } catch (failure) {
       // 6. Deu errado: apaga o que já tinha sido enviado.
       await removeUploaded(supabase, uploaded);
@@ -301,6 +309,7 @@ export function SongForm({ song }: { song?: EditableSong }) {
           <span>Publicado</span>
         </label>
 
+        <PushCheckbox enabled={published} kind="song" isNew={!song} checked={push} onChange={setPush} disabled={busy} />
         <NotifyCheckbox enabled={published} kind="song" checked={notify} onChange={setNotify} disabled={busy} />
 
         {step ? (

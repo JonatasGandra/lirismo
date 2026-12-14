@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { isUuid } from "@/lib/ids";
 import { sendNewPostEmail } from "@/lib/email/send";
-import { excerptPoem, normalizePoem } from "@/lib/poem";
+import { excerptPoem, firstVerses, normalizePoem } from "@/lib/poem";
+import { sendNewPostPush } from "@/lib/push/send";
 import { revalidateSite } from "@/lib/revalidate";
 import { insertWithUniqueSlug } from "@/lib/unique-slug";
 
@@ -49,16 +50,21 @@ export async function savePoem(_prev: PoemFormState, formData: FormData): Promis
 
   revalidateSite();
 
-  // "Avisar a Milly por e-mail" marcado (e publicado): envia e volta ao painel
-  // com o resultado do envio.
-  if (published && formData.get("notify") === "on") {
-    const email = await sendNewPostEmail({
-      kind: "poem",
-      title,
-      excerpt: excerptPoem(body, 8).text,
-      path: `/poemas/${slug}`,
-    });
-    redirect(`/painel?email=${email}`);
+  // "Notificar no app" e/ou "Avisar a Milly por e-mail" marcados (e publicado):
+  // envia e volta ao painel com o resultado de cada envio.
+  const notifyApp = published && formData.get("push") === "on";
+  const notifyEmail = published && formData.get("notify") === "on";
+  if (notifyApp || notifyEmail) {
+    const [push, email] = await Promise.all([
+      notifyApp ? sendNewPostPush(supabase, { kind: "poem", title, slug, firstVerse: firstVerses(body, 1)[0] }) : null,
+      notifyEmail
+        ? sendNewPostEmail({ kind: "poem", title, excerpt: excerptPoem(body, 8).text, path: `/poemas/${slug}` })
+        : null,
+    ]);
+    const params = new URLSearchParams();
+    if (push) params.set("push", push);
+    if (email) params.set("email", email);
+    redirect(`/painel?${params}`);
   }
 
   // Rascunho não aparece no site público: volta para o painel.

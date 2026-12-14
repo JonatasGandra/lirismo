@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { InstallNudge } from "@/components/app/InstallButton";
+import { PushInvite } from "@/components/app/PushPrompt";
+import { TabBar } from "@/components/app/TabBar";
 import { MiniPlayer } from "@/components/player/MiniPlayer";
 import { PlayerProvider } from "@/components/player/PlayerProvider";
 import { Footer } from "@/components/site/Footer";
@@ -20,6 +23,11 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       <MiniPlayer />
+      {/* Só no app instalado (globals.css): abas e convite para os avisos. */}
+      <TabBar />
+      <PushInvite />
+      {/* Só no site, no celular: convite discreto para instalar o app. */}
+      <InstallNudge />
     </PlayerProvider>
   );
 }

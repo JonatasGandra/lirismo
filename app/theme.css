@@ -15,6 +15,7 @@
   --color-accent-soft: #e3d4f1;     /* lilás da flor: ornamentos e detalhes */
   --color-accent-wash: #f0e7f8;     /* véu lilás: fundos suaves (um tom acima do papel) */
   --color-accent-contrast: #ffffff; /* texto sobre o lilás */
+  --color-accent-ink: #6f5394;      /* lilás fundo: texto pequeno e ícones ativos do app (contraste AA) */
   --color-petal: #ece0f4;           /* pétalas da frente do lírio e as que voam */
   --color-line: #e8deeb;            /* filetes e bordas */
   --color-leaf: #7c9473;            /* haste e pistilo */

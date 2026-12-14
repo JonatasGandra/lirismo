@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import { NotifyCheckbox } from "@/components/admin/NotifyCheckbox";
+import { PushCheckbox } from "@/components/admin/PushCheckbox";
 import { Ornament } from "@/components/lily/Ornament";
 import { PoemBody } from "@/components/poems/PoemBody";
 import { savePoem, type PoemFormState } from "@/lib/actions/poems";
@@ -91,6 +92,7 @@ export function PoemForm({ poem }: { poem?: EditablePoem }) {
           <span>Publicado</span>
         </label>
 
+        <PushCheckbox enabled={published} kind="poem" isNew={!poem} />
         <NotifyCheckbox enabled={published} kind="poem" />
 
         {state?.error ? (

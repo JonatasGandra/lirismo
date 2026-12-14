@@ -21,7 +21,7 @@ export default async function PoemsPage() {
 
   return (
     <div className="relative px-4 pb-8 pt-20 sm:pt-24">
-      <BackButton href="/" label="Voltar ao início" />
+      <BackButton href="/" label="Voltar ao início" root />
 
       <SectionHeading as="h1" kicker="Catálogo" title="Poemas">
         <p className="section-lede">{site.poemsIntro}</p>

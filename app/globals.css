@@ -1694,3 +1694,611 @@ html.is-scroll-dragging {
   border-color: #e7c9a9;
   background: #fbf1e6;
 }
+
+/* ══ App instalado (PWA) ═════════════════════════════════════════════════
+   html[data-app] = aberto pelo ícone da tela inicial (components/app/app-mode.ts).
+   O app dispensa o que é coisa de site: a capa de rolagem vira uma abertura
+   animada, o rodapé vira uma barra de abas, os toques não selecionam texto
+   nem abrem o menu de link, e tudo respeita as áreas seguras do aparelho. */
+:root {
+  --tab-bar-h: 4rem;
+  --tab-bar-gap: 0.75rem;
+  /* o espaço que a barra de abas ocupa no pé da tela */
+  --tab-bar-space: calc(var(--tab-bar-h) + var(--tab-bar-gap) * 2 + env(safe-area-inset-bottom));
+}
+
+/* Peças que só existem no app: no site ficam escondidas */
+.app-launch,
+.app-home-header,
+.tab-bar {
+  display: none;
+}
+html[data-app] .app-home-header {
+  display: block;
+}
+html[data-app] .tab-bar {
+  display: flex;
+}
+html[data-splash] .app-launch {
+  display: block;
+}
+html[data-splash] {
+  overflow: hidden;
+}
+
+/* Peças de site que o app dispensa */
+html[data-app] .bloom,
+html[data-app] .site-footer,
+html[data-app] .back-button--root,
+html[data-app] .gust {
+  display: none;
+}
+
+/* Toque de app: sem destaque azul, sem selecionar a interface, sem o menu
+   de "abrir link" ao segurar — mas os versos continuam selecionáveis. */
+html[data-app] {
+  background-color: var(--color-bg);
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-app] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html[data-app] .poem,
+html[data-app] input,
+html[data-app] textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-app] a,
+html[data-app] button {
+  touch-action: manipulation;
+}
+html[data-app] img {
+  -webkit-user-drag: none;
+}
+
+/* Áreas seguras e espaço da barra de abas */
+html[data-app] main {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: var(--tab-bar-space);
+}
+html[data-app] .mini-player {
+  bottom: calc(var(--tab-bar-space) - var(--tab-bar-gap) + 0.4rem);
+}
+html[data-app] .mini-player-spacer {
+  height: 5.75rem;
+}
+/* troca de página mais ágil, sem a rajada de pétalas do site */
+html[data-app] .page-enter {
+  animation-duration: 0.55s;
+}
+/* a tela inicial começa logo abaixo do cabeçalho */
+html[data-app] #destaque {
+  padding-top: 2.5rem;
+}
+
+/* ── Abertura do app: o lírio desabrocha sozinho no escuro ────────────── */
+.app-launch {
+  --name: 0;
+  --dawn: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden;
+  background: var(--gradient-night);
+  color: var(--color-night-text);
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    opacity 0.62s var(--ease-petal),
+    visibility 0s linear 0.62s;
+  /* reserva: se o JavaScript não carregar, a abertura se desfaz sozinha */
+  animation: launch-failsafe 0.6s ease 12s both;
+}
+.app-launch[data-state="leaving"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@keyframes launch-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+/* o lírio nasce do pé da tela, como na capa do site (as hastes saem pela borda) */
+.app-launch-lily {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(150vw, 102svh);
+  aspect-ratio: 1122 / 880;
+  /* "screen": o preto do vídeo some e o lírio flutua na noite */
+  mix-blend-mode: screen;
+  opacity: calc(1 - var(--dawn) * 1.6);
+  transform: translateX(-50%) scale(calc(1 + var(--dawn) * 0.1));
+  transform-origin: 50% 100%;
+}
+.app-launch[data-ready] .bloom-poster {
+  visibility: hidden;
+}
+.app-launch-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top) + 22svh);
+  padding-left: 0.42em; /* compensa o espaçamento para centralizar */
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  letter-spacing: 0.42em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-night-accent);
+  opacity: calc(var(--name) * (1 - var(--dawn) * 1.4));
+  transform: translateY(calc((1 - var(--name)) * 10px));
+}
+/* o amanhecer, igual ao da capa do site (.bloom-day) */
+.app-launch-day {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--color-accent-soft) 42%, transparent) 20%,
+    var(--color-accent-wash) 38%,
+    var(--color-bg) 50%,
+    var(--color-bg) 100%
+  );
+  transform: translate3d(0, calc((0.5 - var(--dawn)) * 100%), 0);
+}
+.app-launch-ink {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.5rem;
+}
+
+/* ── Cabeçalho da tela inicial do app ─────────────────────────────────── */
+.app-home-header {
+  max-width: var(--wide-width);
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  text-align: center;
+}
+.app-home-bar {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.app-greeting {
+  font-family: var(--font-script);
+  font-size: 1.85rem;
+  line-height: 1;
+  color: var(--color-accent);
+}
+.app-wordmark {
+  margin-top: 1.75rem;
+  padding-left: 0.32em; /* compensa o espaçamento para centralizar */
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 12.5vw, 4rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.app-tagline {
+  margin-top: 0.85rem;
+  font-family: var(--font-poem);
+  font-size: 1.08rem;
+  font-style: italic;
+  color: var(--color-muted);
+}
+
+/* Sino dos avisos */
+.bell,
+.bell-placeholder {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+}
+.bell {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-accent-soft);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent-ink);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    transform 0.2s;
+}
+.bell:active {
+  transform: scale(0.93);
+}
+.bell.is-on {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+.bell-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+  transform-origin: 50% 12%;
+}
+.bell.is-working .bell-icon {
+  animation: bell-ring 0.9s var(--ease-petal) infinite;
+}
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(12deg);
+  }
+  75% {
+    transform: rotate(-12deg);
+  }
+}
+
+/* ── Barra de abas: uma pílula de vidro no pé da tela ─────────────────── */
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + var(--tab-bar-gap));
+  z-index: 60;
+  width: min(23rem, calc(100% - 2rem));
+  height: var(--tab-bar-h);
+  padding: 0.3rem;
+  align-items: stretch;
+  border: 1px solid color-mix(in srgb, var(--color-line) 85%, transparent);
+  border-radius: 999px;
+  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 74%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    var(--shadow-lg);
+  transform: translateX(-50%);
+}
+/* o véu lilás que desliza até a aba aberta */
+.tab-bar-glow {
+  position: absolute;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  left: 0.3rem;
+  width: calc((100% - 0.6rem) / 3);
+  border-radius: 999px;
+  background: var(--color-accent-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent-soft) 70%, transparent);
+  transform: translateX(calc(var(--tab) * 100%));
+  transition:
+    transform 0.55s var(--ease-petal),
+    opacity 0.3s;
+}
+.tab-bar-glow[data-hidden] {
+  opacity: 0;
+}
+.tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border-radius: 999px;
+  color: var(--color-muted);
+  transition:
+    color 0.3s var(--ease-petal),
+    transform 0.2s var(--ease-petal);
+}
+.tab:active {
+  transform: scale(0.94);
+}
+.tab[aria-current="page"] {
+  color: var(--color-accent-ink);
+}
+.tab-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+.tab-label {
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+/* ── Folha que sobe do pé da tela (Sheet) ─────────────────────────────── */
+.sheet {
+  /* <dialog> nativo: zera o estilo padrão e ocupa a tela (o fundo fecha) */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.sheet[open] {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet::backdrop {
+  background: rgb(28 18 36 / 0.34);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: sheet-fade 0.4s var(--ease-petal) both;
+}
+html:has(.sheet[open]) {
+  overflow: hidden;
+}
+.sheet-card {
+  position: relative;
+  width: min(30rem, 100%);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 0.7rem 1.5rem calc(env(safe-area-inset-bottom) + 1.5rem);
+  border-radius: 28px 28px 0 0;
+  background: var(--color-surface);
+  box-shadow: 0 -24px 70px -30px rgb(64 34 84 / 0.5);
+  text-align: center;
+  animation: sheet-in 0.55s var(--ease-petal) both;
+}
+/* o foco entra na folha (o leitor de tela começa pelo título), sem contorno */
+.sheet-card:focus {
+  outline: none;
+}
+.sheet[data-state="closing"] .sheet-card {
+  animation: sheet-out 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+}
+.sheet[data-state="closing"]::backdrop {
+  animation: sheet-fade 0.32s reverse both;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (min-width: 640px) {
+  .sheet[open] {
+    align-items: center;
+  }
+  .sheet-card {
+    padding-bottom: 1.75rem;
+    border-radius: var(--radius-lg);
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px) scale(0.97);
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+    }
+  }
+}
+.sheet-grabber {
+  display: block;
+  width: 2.4rem;
+  height: 4px;
+  margin: 0 auto 1.3rem;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+.sheet-mark {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto;
+  border-radius: 22%;
+  box-shadow: var(--shadow);
+}
+.sheet-title {
+  margin-top: 1.1rem;
+  font-family: var(--font-title);
+  font-size: 1.65rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.sheet-text {
+  max-width: 24rem;
+  margin: 0.6rem auto 0;
+  font-family: var(--font-poem);
+  font-size: 1.12rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.sheet-note {
+  max-width: 24rem;
+  margin: 1.1rem auto 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 1.6rem;
+}
+.sheet-primary {
+  width: 100%;
+}
+.sheet-secondary {
+  min-height: 2.75rem;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}
+.sheet-secondary:disabled {
+  opacity: 0.5;
+}
+
+/* Passo a passo da instalação */
+.install-steps {
+  display: grid;
+  max-width: 22rem;
+  gap: 0.85rem;
+  margin: 1.4rem auto 0;
+  text-align: left;
+}
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+.install-step-number {
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-accent-wash);
+  color: var(--color-accent-ink);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.install-glyph {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  color: var(--color-accent-ink);
+}
+
+/* "Instalar o app" no rodapé do site */
+.install-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem 1.1rem 0.4rem 0.4rem;
+  border: 1px solid var(--color-accent-soft);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.9rem;
+  color: var(--color-text);
+  transition:
+    border-color 0.3s,
+    background-color 0.3s,
+    transform 0.5s var(--ease-petal);
+}
+.install-link:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+  transform: translateY(-2px);
+}
+.install-link-icon {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 22%;
+}
+.install-done {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* Convite discreto para instalar, no celular */
+.install-nudge {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+  z-index: 55;
+  display: flex;
+  width: min(26rem, calc(100% - 1.5rem));
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.5rem 0.55rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+  animation: mini-in 0.8s var(--ease-petal) both;
+}
+/* com o convite aberto, o fim da página ganha espaço para não ficar por baixo dele */
+body:has(.install-nudge) .site-footer {
+  padding-bottom: 5.5rem;
+}
+.install-nudge-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 22%;
+}
+.install-nudge-title {
+  font-family: var(--font-title);
+  font-size: 1.1rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.install-nudge-text {
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+.btn.install-nudge-button {
+  min-height: 2.4rem;
+  flex: none;
+  padding: 0.5rem 1rem;
+  letter-spacing: 0.16em;
+}
+
+/* Página "sem conexão" (offline) */
+.offline {
+  display: grid;
+  max-width: 28rem;
+  justify-items: center;
+  gap: 1.3rem;
+  margin: 0 auto;
+  padding: 22vh 1.5rem 6rem;
+  text-align: center;
+}
+.offline-title {
+  font-family: var(--font-display);
+  font-size: var(--size-display-section);
+  line-height: 1;
+}
+.offline-text {
+  font-family: var(--font-poem);
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--color-muted);
+}

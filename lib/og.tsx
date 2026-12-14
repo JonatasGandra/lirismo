@@ -33,41 +33,6 @@ function loadLilyPhoto(): Promise<string | null> {
   return lilyPhoto;
 }
 
-/**
- * Ícone (aba do navegador e tela inicial do celular): um "L" de Lirismo na
- * serifada fina, em lilás claro sobre a noite da capa.
- */
-export async function renderMonogram(size: number, rounded: boolean) {
-  const font = await loadGoogleFont("Italiana", "", "L");
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: t.night,
-          borderRadius: rounded ? Math.round(size * 0.22) : 0,
-          color: t.nightAccent,
-          fontFamily: "Display",
-          fontSize: Math.round(size * 0.74),
-          lineHeight: 1,
-          paddingTop: Math.round(size * 0.06),
-        }}
-      >
-        L
-      </div>
-    ),
-    {
-      width: size,
-      height: size,
-      fonts: font ? [{ name: "Display", data: font, style: "normal" as const, weight: 400 as const }] : [],
-    },
-  );
-}
-
 type OgOptions = {
   kicker: string;
   title: string;
